@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Window Total Calculator</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:sans-serif; }
+  body { background:#eef2f7; padding:15px; max-width:520px; margin:auto; }
+
+  h1 { font-size:22px; text-align:center; margin-bottom:15px; color:#1a237e; }
+  .card { background:#fff; border-radius:12px; padding:15px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+
+  input, button { width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #ddd; font-size:15px; }
+  button { background:#1a237e; color:#fff; border:none; font-weight:bold; cursor:pointer; }
+  button:active { background:#0d1454; }
+
+  .row { display:flex; gap:10px; }
+  .row input { flex:1; }
+  .row button { flex:1; margin-bottom:0; background:#2e7d32; }
+
+  .summary-box { margin-top:15px; }
+  .summary-box h3 { font-size:16px; color:#1a237e; margin-bottom:10px; border-bottom:2px solid #eee; padding-bottom:5px; }
+
+  .size-item { display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #f0f0f0; font-size:15px; }
+  .size-item:last-child { border-bottom:none; }
+  .size-item b { color:#c62828; font-size:16px; }
+
+  .history-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed #eee; }
+  .del { background:#ffebee; color:#c62828; border:none; padding:5px 10px; border-radius:6px; cursor:pointer; font-size:12px; }
+</style>
+</head>
+<body>
+
+<h1>🪟 Window Total Calculator</h1>
+
+<!-- Input Section -->
+<div class="card">
+  <h3 style="font-size:16px; margin-bottom:10px; color:#333;">Naya Size Add Karein</h3>
+  <div class="row">
+    <input type="number" id="height" placeholder="Height (jaise 18)">
+    <input type="number" id="width" placeholder="Width (jaise 42)">
+    <input type="number" id="qty" placeholder="Total (jaise 3)">
+  </div>
+  <button onclick="addWindow()" style="margin-top:10px;">➕ Add Karein</button>
+</div>
+
+<!-- Summary Section -->
+<div class="card summary-box" id="summarySection" style="display:none;">
+  <h3>📊 Total Hisaab</h3>
+  <div id="summaryList"></div>
+</div>
+
+<!-- History Section -->
+<div class="card">
+  <h3 style="font-size:16px; margin-bottom:10px; color:#333;">📜 Pura Record</h3>
+  <div id="historyList"></div>
+  <button onclick="clearAll()" style="background:#c62828; margin-top:15px;">🗑️ Sab Clear Karein</button>
+</div>
+
+<script>
+  // Data load karein
+  let windows = JSON.parse(localStorage.getItem('windowData') || '[]');
+
+  function save() {
+    localStorage.setItem('windowData', JSON.stringify(windows));
+    render();
+  }
+
+  function addWindow() {
+    const height = parseFloat(document.getElementById('height').value);
+    const width = parseFloat(document.getElementById('width').value);
+    const qty = parseInt(document.getElementById('qty').value);
+
+    if (!height || !width || !qty) {
+      alert('Height, Width aur Total, teeno daalein!');
+      return;
+    }
+
+    windows.push({ id: Date.now(), height, width, qty });
+
+    document.getElementById('height').value = '';
+    document.getElementById('width').value = '';
+    document.getElementById('qty').value = '';
+
+    save();
+  }
+
+  function deleteItem(id) {
+    if(confirm('Ye entry delete karein?')) {
+      windows = windows.filter(w => w.id !== id);
+      save();
+    }
+  }
+
+  function clearAll() {
+    if(confirm('Kya aap sach mein sab kuch clear karna chahte hain?')) {
+      windows = [];
+      save();
+    }
+  }
+
+  function render() {
+    const historyList = document.getElementById('historyList');
+    const summarySection = document.getElementById('summarySection');
+    const summaryList = document.getElementById('summaryList');
+
+    if (windows.length === 0) {
+      historyList.innerHTML = '<p style="color:#999; text-align:center; padding:15px;">Abhi koi record nahi hai.</p>';
+      summarySection.style.display = 'none';
+      return;
+    }
+
+    // History dikhao
+    historyList.innerHTML = windows.map(w => `
+      <div class="history-item">
+        <div>H: <b>${w.height}</b> x W: <b>${w.width}</b> = <b style="color:#1a237e;">${w.qty} windows</b></div>
+        <button class="del" onclick="deleteItem(${w.id})">✕</button>
+      </div>
+    `).join('');
+
+    // Summary nikaalo (Kitne width ke kitne window hain)
+    let widthTotals = {};
+    windows.forEach(w => {
+      if (!widthTotals[w.width]) widthTotals[w.width] = 0;
+      widthTotals[w.width] += w.qty;
+    });
+
+    // Summary dikhao
+    summarySection.style.display = 'block';
+    summaryList.innerHTML = Object.keys(widthTotals).map(width => `
+      <div class="size-item">
+        <span>Total <b>${width}</b> inch (Width) wale:</span>
+        <span><b>${widthTotals[width]}</b> windows</span>
+      </div>
+    `).join('');
+  }
+
+  render();
+</script>
+</body>
+</html>
